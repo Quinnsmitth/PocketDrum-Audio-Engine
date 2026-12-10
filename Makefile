@@ -1,0 +1,20 @@
+CXX = clang++
+CXXFLAGS = -std=c++17 -Wall -Wextra -Iinclude
+
+SOURCES = test/main.cpp \
+          src/Instrument.cpp \
+          src/Pattern.cpp \
+          src/Sequencer.cpp \
+          src/Scheduler.cpp
+
+TARGET = pocketdrum
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	$(CXX) $(CXXFLAGS) $(SOURCES) -o $(TARGET)
+
+clean:
+	rm -f $(TARGET)
+
+.PHONY: all clean

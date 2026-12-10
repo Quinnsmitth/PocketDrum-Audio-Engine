@@ -1,0 +1,19 @@
+
+# Compiled executables
+pocketdrum
+pocketdrum_tests
+
+# Object files
+*.o
+*.a
+*.dylib
+
+# Build directories
+build/
+
+# macOS
+.DS_Store
+
+# IDE settings
+.vscode/
+.idea/

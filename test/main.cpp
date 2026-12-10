@@ -1,0 +1,107 @@
+
+#include <iostream>
+#include <cassert>
+
+#include "Pattern.h"
+#include "Sequencer.h"
+#include "Scheduler.h"
+
+int main() {
+
+    // =====================================
+    // TEST 1: Create and configure Patterns
+    // =====================================
+
+    Pattern kick;
+    Pattern snare;
+
+    kick.setStep(0, true);
+    kick.setStep(2, true);
+
+    snare.setStep(1, true);
+    snare.setStep(3, true);
+
+    assert(kick.getStep(0) == true);
+    assert(kick.getStep(1) == false);
+    assert(snare.getStep(1) == true);
+    assert(snare.getStep(3) == true);
+
+    std::cout << "Test 1 passed: Pattern creation\n";
+
+
+    // =====================================
+    // TEST 2: Add Patterns to Sequencer
+    // =====================================
+
+    Sequencer sequencer;
+
+    sequencer.addPattern(kick);
+    sequencer.addPattern(snare);
+
+    assert(sequencer.checkPatternAmount() == 2);
+
+    std::cout << "Test 2 passed: Sequencer creation\n";
+
+
+    // =====================================
+    // TEST 3: Test shouldPlay()
+    // =====================================
+
+    assert(sequencer.shouldPlay(0, 0) == true);
+    assert(sequencer.shouldPlay(0, 1) == false);
+
+    assert(sequencer.shouldPlay(1, 1) == true);
+    assert(sequencer.shouldPlay(1, 2) == false);
+
+    std::cout << "Test 3 passed: Sequencer decisions\n";
+
+
+    // =====================================
+    // TEST 4: Test Scheduler timing
+    // =====================================
+
+    Scheduler scheduler(120, 48000);
+
+    assert(scheduler.getBPM() == 120);
+    assert(scheduler.getCurrentStep() == 0);
+
+    assert(scheduler.getFramesPerStep() == 6000.0);
+
+    std::cout << "Test 4 passed: Scheduler initialization\n";
+
+
+    // =====================================
+    // TEST 5: Test step advancement
+    // =====================================
+
+    scheduler.advanceStep();
+    assert(scheduler.getCurrentStep() == 1);
+
+    scheduler.advanceStep();
+    assert(scheduler.getCurrentStep() == 2);
+
+    scheduler.advanceStep();
+    assert(scheduler.getCurrentStep() == 3);
+
+    std::cout << "Test 5 passed: Step advancement\n";
+
+
+    // =====================================
+    // TEST 6: Test Scheduler + Sequencer
+    // =====================================
+
+    scheduler.reset();
+
+    for (int i = 0; i < 4; i++) {
+
+        std::cout << "\nStep " << scheduler.getCurrentStep() << ":\n";
+
+        scheduler.processStep(sequencer);
+
+        scheduler.advanceStep();
+    }
+
+    std::cout << "\nAll tests passed!\n";
+
+    return 0;
+}
