@@ -1,6 +1,4 @@
 #include "AudioEngine.h"
-#include "Sequencer.h"
-#include "Scheduler.h"
 
 AudioEngine::AudioEngine()
     : scheduler(120,48000){};
