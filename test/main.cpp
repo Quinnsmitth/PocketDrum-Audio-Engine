@@ -2,6 +2,7 @@
 #include <iostream>
 #include <cassert>
 
+#include "AudioEngine.h"
 #include "Pattern.h"
 #include "Sequencer.h"
 #include "Scheduler.h"
@@ -102,6 +103,31 @@ int main() {
     }
 
     std::cout << "\nAll tests passed!\n";
+
+
+    // =====================================
+    // TEST 7: Test AudioEngine integration
+    // =====================================
+
+    AudioEngine engine;
+
+    Pattern hiHat;
+    hiHat.setStep(0, true);
+    hiHat.setStep(2, true);
+
+    engine.addPattern(hiHat);
+
+    std::cout << "\nTesting AudioEngine:\n";
+
+    for (int i = 0; i < 4; i++) {
+        std::cout << "\nProcessing step " << i << ":\n";
+
+        engine.processCurrentStep();
+        engine.advanceStep();
+    }
+
+    std::cout << "\nTest 7 passed: AudioEngine integration\n";
+
 
     return 0;
 }
