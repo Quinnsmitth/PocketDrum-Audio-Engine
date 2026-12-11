@@ -6,7 +6,8 @@ SOURCES = test/main.cpp \
           src/Pattern.cpp \
           src/Sequencer.cpp \
           src/Scheduler.cpp \
-		  src/AudioEngine.cpp
+		  src/AudioEngine.cpp \
+          src/Sample.cpp
 
 TARGET = pocketdrum
 
