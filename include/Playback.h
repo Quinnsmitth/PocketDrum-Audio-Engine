@@ -1,6 +1,5 @@
 #ifndef PLAYBACK_H
 #define PLAYBACK_H
-
 #include "Sample.h"
 #include <cstddef>
 
@@ -11,6 +10,9 @@ private:
 
 public:
     Playback(Sample audioSample);
+    //Potential change incase of 24 or 32 bit depth
+    int16_t getNextSample();
+    void reset();
 };
 
 #endif
