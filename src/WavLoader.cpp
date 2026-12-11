@@ -184,7 +184,11 @@ Sample WavLoader::load(const std::string& filename) {
     // Allocate space for audio samples
     std::vector<int16_t> audioData(sampleCount);
 
-    // Next step: read audio bytes into audioData
+    file.read(reinterpret_cast<char*>(audioData.data()), dataSize);
 
-    return Sample({}, 0, 0);
+    if (!file) {
+        throw std::runtime_error("Could not read audio data.");
+    }
+
+    return Sample(audioData, sampleRate, numChannels);
 }
