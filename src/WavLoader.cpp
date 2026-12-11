@@ -6,6 +6,7 @@
 #include <string>
 #include <cstdint>
 #include <cstddef>
+#include <vector>
 
 template <typename T>
 T readLittleEndian(std::ifstream& file) {
@@ -80,6 +81,10 @@ Sample WavLoader::load(const std::string& filename) {
 
     std::string chunkName(chunkId, 4);
 
+    // Declare these outside the if block so we can use them later
+    uint16_t numChannels = 0;
+    uint32_t sampleRate = 0;
+
     // Parse fmt chunk
     if (chunkName == "fmt ") {
         std::cout << "Found the fmt chunk!\n";
@@ -92,14 +97,14 @@ Sample WavLoader::load(const std::string& filename) {
         }
 
         // Number of channels
-        uint16_t numChannels = readLittleEndian<uint16_t>(file);
+        numChannels = readLittleEndian<uint16_t>(file);
 
         if (numChannels != 1 && numChannels != 2) {
             throw std::runtime_error("Unsupported number of channels.");
         }
 
         // Sample rate
-        uint32_t sampleRate = readLittleEndian<uint32_t>(file);
+        sampleRate = readLittleEndian<uint32_t>(file);
 
         if (sampleRate == 0) {
             throw std::runtime_error("Invalid sample rate.");
@@ -139,10 +144,47 @@ Sample WavLoader::load(const std::string& filename) {
         std::cout << "Sample Rate: " << sampleRate << "\n";
         std::cout << "Byte Rate: " << byteRate << "\n";
         std::cout << "Bits Per Sample: " << bitsPerSample << "\n";
-
         std::cout << "Format chunk size: " << chunkSize << "\n";
+    } else {
+        throw std::runtime_error("WAV file is missing the fmt chunk.");
     }
 
-    // Temporary return until we implement audio sample loading
+    // Read data chunk ID
+    char dataBuff[4];
+    file.read(dataBuff, 4);
+
+    if (!file) {
+        throw std::runtime_error("Could not read data chunk ID.");
+    }
+
+    std::string data(dataBuff, 4);
+
+    if (data != "data") {
+        throw std::runtime_error("Audio data not found.");
+    }
+
+    std::cout << "Audio Data Found!\n";
+
+    // Read audio data size
+    uint32_t dataSize = readLittleEndian<uint32_t>(file);
+
+    std::cout << "Audio data size: " << dataSize << " bytes\n";
+
+    if (dataSize == 0) {
+        throw std::runtime_error("WAV file contains no audio data.");
+    }
+
+    if (dataSize % sizeof(int16_t) != 0) {
+        throw std::runtime_error("Invalid audio data size.");
+    }
+
+    // Calculate number of audio samples
+    std::size_t sampleCount = dataSize / sizeof(int16_t);
+
+    // Allocate space for audio samples
+    std::vector<int16_t> audioData(sampleCount);
+
+    // Next step: read audio bytes into audioData
+
     return Sample({}, 0, 0);
 }
