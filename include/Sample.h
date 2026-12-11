@@ -12,12 +12,12 @@ class Sample{
 
     public:
     Sample(std::vector<int16_t> data, int rate, int channels);
-    
+
     const std::vector<int16_t>& getAudioData() const;
 
-    int getSampleRate();
+    int getSampleRate() const;
 
-    int getNumChannels();
+    int getNumChannels() const ;
 
 };
 #endif
