@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <cassert>
 #include <vector>
@@ -9,6 +8,7 @@
 #include "Pattern.h"
 #include "Sequencer.h"
 #include "Scheduler.h"
+#include "WavLoader.h"
 
 int main() {
 
@@ -131,6 +131,7 @@ int main() {
 
     std::cout << "\nTest 7 passed: AudioEngine integration\n";
 
+
     // =====================================
     // TEST 8: Test SAMPLE
     // =====================================
@@ -144,7 +145,23 @@ int main() {
     assert(testSample.getAudioData().size() == 4);
     assert(testSample.getAudioData()[1] == -200);
 
-    std::cout << "Sample tests passed!\n";
-    
+    std::cout << "Test 8 passed: Sample creation\n";
+
+
+    // =====================================
+    // TEST 9: Test WAV Loader
+    // =====================================
+
+    Sample kickSample = WavLoader::load("samples/pocketdrum_test_kick.wav");
+
+    assert(kickSample.getSampleRate() == 48000);
+    assert(kickSample.getNumChannels() == 1);
+    assert(kickSample.getAudioData().size() == 14400);
+
+    std::cout << "Test 9 passed: WAV loading\n";
+
+
+    std::cout << "\nAll tests passed!\n";
+
     return 0;
 }
