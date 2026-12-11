@@ -1,7 +1,10 @@
 
 #include <iostream>
 #include <cassert>
+#include <vector>
+#include <cstdint>
 
+#include "Sample.h"
 #include "AudioEngine.h"
 #include "Pattern.h"
 #include "Sequencer.h"
@@ -128,6 +131,20 @@ int main() {
 
     std::cout << "\nTest 7 passed: AudioEngine integration\n";
 
+    // =====================================
+    // TEST 8: Test SAMPLE
+    // =====================================
 
+    std::vector<int16_t> testData = {100, -200, 300, -400};
+
+    Sample testSample(testData, 48000, 1);
+
+    assert(testSample.getSampleRate() == 48000);
+    assert(testSample.getNumChannels() == 1);
+    assert(testSample.getAudioData().size() == 4);
+    assert(testSample.getAudioData()[1] == -200);
+
+    std::cout << "Sample tests passed!\n";
+    
     return 0;
 }
