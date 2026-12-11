@@ -163,5 +163,14 @@ int main() {
 
     std::cout << "\nAll tests passed!\n";
 
+    bool containsAudio = false;
+    for (int16_t sample : kickSample.getAudioData()) {
+        if (sample != 0) {
+            containsAudio = true;
+            break;
+        }
+    }
+
+    assert(containsAudio);
     return 0;
 }
