@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstdint>
 
+#include "AudioBuffer.h"
 #include"Mixer.h"
 #include "Playback.h"
 #include "Sample.h"
