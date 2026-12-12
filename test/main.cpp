@@ -1,3 +1,4 @@
+
 #include <iostream>
 #include <cassert>
 #include <vector>
@@ -6,6 +7,7 @@
 
 #include "BufferMixer.h"
 #include "AudioBuffer.h"
+#include "MultiMixer.h"
 #include "Mixer.h"
 #include "Playback.h"
 #include "Sample.h"
@@ -168,8 +170,6 @@ int main() {
     assert(kickSample.getNumChannels() == 1);
     assert(kickSample.getAudioData().size() == 14400);
 
-    // Verify WAV contains actual audio
-
     bool containsAudio = false;
 
     for (int16_t sample : kickSample.getAudioData()) {
@@ -197,18 +197,12 @@ int main() {
 
     Playback playback(playbackSample);
 
-    // Read samples in order
-
     assert(playback.getNextSample() == 100);
     assert(playback.getNextSample() == 200);
     assert(playback.getNextSample() == 300);
 
-    // Verify playback returns silence at the end
-
     assert(playback.getNextSample() == 0);
     assert(playback.getNextSample() == 0);
-
-    // Verify reset
 
     playback.reset();
 
@@ -223,25 +217,14 @@ int main() {
 
     Mixer mixer;
 
-    // Normal mixing
-
     assert(mixer.mix(10000, 5000) == 15000);
     assert(mixer.mix(-10000, -5000) == -15000);
 
-    // Positive clipping
-
     assert(mixer.mix(25000, 20000) == 32767);
-
-    // Negative clipping
-
     assert(mixer.mix(-25000, -20000) == -32768);
-
-    // Exact limits
 
     assert(mixer.mix(32767, 0) == 32767);
     assert(mixer.mix(-32768, 0) == -32768);
-
-    // Mixed polarity
 
     assert(mixer.mix(10000, -5000) == 5000);
 
@@ -254,12 +237,8 @@ int main() {
 
     AudioBuffer buffer(256);
 
-    // Test initial values
-
     assert(buffer.getSample(0) == 0);
     assert(buffer.getSample(255) == 0);
-
-    // Test setting samples
 
     buffer.setSample(0, 1200);
     buffer.setSample(1, -500);
@@ -267,14 +246,10 @@ int main() {
     assert(buffer.getSample(0) == 1200);
     assert(buffer.getSample(1) == -500);
 
-    // Test clearing
-
     buffer.clear();
 
     assert(buffer.getSample(0) == 0);
     assert(buffer.getSample(1) == 0);
-
-    // Test out-of-bounds access
 
     bool exceptionThrown = false;
 
@@ -298,34 +273,24 @@ int main() {
     AudioBuffer snare2(4);
     AudioBuffer output(4);
 
-    // Populate kick buffer
-
     kick2.setSample(0, 1000);
     kick2.setSample(1, 2000);
     kick2.setSample(2, 3000);
     kick2.setSample(3, 2000);
-
-    // Populate snare buffer
 
     snare2.setSample(0, 500);
     snare2.setSample(1, 1000);
     snare2.setSample(2, 500);
     snare2.setSample(3, 2000);
 
-    // Mix buffers
-
     BufferMixer bufferMixer;
 
     bufferMixer.mixBuffers(kick2, snare2, output);
-
-    // Verify normal mixing
 
     assert(output.getSample(0) == 1500);
     assert(output.getSample(1) == 3000);
     assert(output.getSample(2) == 3500);
     assert(output.getSample(3) == 4000);
-
-    // Test positive clipping
 
     kick2.setSample(0, 25000);
     snare2.setSample(0, 20000);
@@ -334,16 +299,12 @@ int main() {
 
     assert(output.getSample(0) == 32767);
 
-    // Test negative clipping
-
     kick2.setSample(0, -25000);
     snare2.setSample(0, -20000);
 
     bufferMixer.mixBuffers(kick2, snare2, output);
 
     assert(output.getSample(0) == -32768);
-
-    // Test buffer size mismatch
 
     AudioBuffer wrongSize(2);
 
@@ -359,6 +320,80 @@ int main() {
     assert(sizeExceptionThrown);
 
     std::cout << "Test 13 passed: BufferMixer\n";
+
+
+    // =====================================
+    // TEST 14: MultiMixer
+    // =====================================
+
+    AudioBuffer kickBuffer(3);
+    AudioBuffer snareBuffer(3);
+    AudioBuffer hihatBuffer(3);
+    AudioBuffer multiOutput(3);
+
+    kickBuffer.setSample(0, 100);
+    kickBuffer.setSample(1, 200);
+    kickBuffer.setSample(2, 300);
+
+    snareBuffer.setSample(0, 400);
+    snareBuffer.setSample(1, 500);
+    snareBuffer.setSample(2, 600);
+
+    hihatBuffer.setSample(0, 700);
+    hihatBuffer.setSample(1, 800);
+    hihatBuffer.setSample(2, 900);
+
+    std::vector<AudioBuffer> instruments = {
+        kickBuffer,
+        snareBuffer,
+        hihatBuffer
+    };
+
+    MultiMixer multiMixer;
+
+    multiMixer.mixMultipleBuffers(instruments, multiOutput);
+
+    assert(multiOutput.getSample(0) == 1200);
+    assert(multiOutput.getSample(1) == 1500);
+    assert(multiOutput.getSample(2) == 1800);
+
+    std::cout << "Test 14 passed: MultiMixer\n";
+
+
+    // =====================================
+    // TEST 15: MultiMixer Clipping
+    // =====================================
+
+    AudioBuffer kickClip(3);
+    AudioBuffer snareClip(3);
+    AudioBuffer hihatClip(3);
+    AudioBuffer clipOutput(3);
+
+    kickClip.setSample(0, 25000);
+    snareClip.setSample(0, 20000);
+    hihatClip.setSample(0, 10000);
+
+    kickClip.setSample(1, -25000);
+    snareClip.setSample(1, -20000);
+    hihatClip.setSample(1, -10000);
+
+    kickClip.setSample(2, 10000);
+    snareClip.setSample(2, -5000);
+    hihatClip.setSample(2, 2000);
+
+    std::vector<AudioBuffer> clippingBuffers = {
+        kickClip,
+        snareClip,
+        hihatClip
+    };
+
+    multiMixer.mixMultipleBuffers(clippingBuffers, clipOutput);
+
+    assert(clipOutput.getSample(0) == 32767);
+    assert(clipOutput.getSample(1) == -32768);
+    assert(clipOutput.getSample(2) == 7000);
+
+    std::cout << "Test 15 passed: MultiMixer clipping\n";
 
 
     // =====================================
