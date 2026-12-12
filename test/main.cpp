@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstdint>
 
+#include"Mixer.h"
 #include "Playback.h"
 #include "Sample.h"
 #include "AudioEngine.h"
@@ -198,5 +199,30 @@ int main() {
 
     std::cout << "Test 10 passed: Playback\n";
     assert(containsAudio);
+
+    // =====================================
+    // TEST 11: Test Playback
+    // =====================================  
+
+    Mixer mixer;
+
+    // Normal mixing
+    assert(mixer.mix(10000, 5000) == 15000);
+    assert(mixer.mix(-10000, -5000) == -15000);
+
+    // Positive clipping
+    assert(mixer.mix(25000, 20000) == 32767);
+
+    // Negative clipping
+    assert(mixer.mix(-25000, -20000) == -32768);
+
+    // Exact limits
+    assert(mixer.mix(32767, 0) == 32767);
+    assert(mixer.mix(-32768, 0) == -32768);
+
+    // Mixing positive and negative samples
+    assert(mixer.mix(10000, -5000) == 5000);
+
+    std::cout << "Test 11 passed: Mixer\n";
     return 0;
 }
