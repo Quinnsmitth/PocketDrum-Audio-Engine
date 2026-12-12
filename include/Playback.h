@@ -12,6 +12,7 @@ public:
     Playback(Sample audioSample);
     //Potential change incase of 24 or 32 bit depth
     int16_t getNextSample();
+    
     void reset();
 };
 

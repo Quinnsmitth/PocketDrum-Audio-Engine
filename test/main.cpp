@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstdint>
 
+#include "Playback.h"
 #include "Sample.h"
 #include "AudioEngine.h"
 #include "Pattern.h"
@@ -170,7 +171,32 @@ int main() {
             break;
         }
     }
+    // =====================================
+    // TEST 10: Test Playback
+    // =====================================
+    std::vector<int16_t> playbackData = {100, 200, 300};
 
+    Sample playbackSample(playbackData, 48000, 1);
+
+    Playback playback(playbackSample);
+
+    // Test reading samples in order
+    assert(playback.getNextSample() == 100);
+    assert(playback.getNextSample() == 200);
+    assert(playback.getNextSample() == 300);
+
+    // Test that playback returns silence at the end
+    assert(playback.getNextSample() == 0);
+
+    // Test that playback stays at the end
+    assert(playback.getNextSample() == 0);
+
+    // Test resetting playback
+    playback.reset();
+
+    assert(playback.getNextSample() == 100);
+
+    std::cout << "Test 10 passed: Playback\n";
     assert(containsAudio);
     return 0;
 }
