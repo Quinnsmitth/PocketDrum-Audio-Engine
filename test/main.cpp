@@ -225,5 +225,40 @@ int main() {
     assert(mixer.mix(10000, -5000) == 5000);
 
     std::cout << "Test 11 passed: Mixer\n";
+
+    // =====================================
+    // TEST 12: Test Playback
+    // ===================================== 
+    AudioBuffer buffer(256);
+
+    // Test initial values
+    assert(buffer.getSample(0) == 0);
+    assert(buffer.getSample(255) == 0);
+
+    // Test setting samples
+    buffer.setSample(0, 1200);
+    buffer.setSample(1, -500);
+
+    assert(buffer.getSample(0) == 1200);
+    assert(buffer.getSample(1) == -500);
+
+    // Test clearing
+    buffer.clear();
+
+    assert(buffer.getSample(0) == 0);
+    assert(buffer.getSample(1) == 0);
+
+    // Test out-of-bounds access
+    bool exceptionThrown = false;
+
+    try {
+        buffer.getSample(256);
+    } catch (const std::runtime_error&) {
+        exceptionThrown = true;
+    }
+
+    assert(exceptionThrown);
+
+    std::cout << "Test 12 passed: AudioBuffer\n";
     return 0;
 }
