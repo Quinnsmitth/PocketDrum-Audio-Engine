@@ -10,7 +10,8 @@ SOURCES = test/main.cpp \
           src/Sample.cpp \
           src/WavLoader.cpp\
           src/Playback.cpp\
-          src/Mixer.cpp
+          src/Mixer.cpp\
+          src/AudioBuffer.cpp
 
 TARGET = pocketdrum
 
