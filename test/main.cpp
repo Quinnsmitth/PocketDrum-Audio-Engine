@@ -2,9 +2,11 @@
 #include <cassert>
 #include <vector>
 #include <cstdint>
+#include <stdexcept>
 
+#include "BufferMixer.h"
 #include "AudioBuffer.h"
-#include"Mixer.h"
+#include "Mixer.h"
 #include "Playback.h"
 #include "Sample.h"
 #include "AudioEngine.h"
@@ -16,7 +18,7 @@
 int main() {
 
     // =====================================
-    // TEST 1: Create and configure Patterns
+    // TEST 1: Pattern Creation
     // =====================================
 
     Pattern kick;
@@ -37,7 +39,7 @@ int main() {
 
 
     // =====================================
-    // TEST 2: Add Patterns to Sequencer
+    // TEST 2: Sequencer Creation
     // =====================================
 
     Sequencer sequencer;
@@ -51,7 +53,7 @@ int main() {
 
 
     // =====================================
-    // TEST 3: Test shouldPlay()
+    // TEST 3: Sequencer Decisions
     // =====================================
 
     assert(sequencer.shouldPlay(0, 0) == true);
@@ -64,21 +66,20 @@ int main() {
 
 
     // =====================================
-    // TEST 4: Test Scheduler timing
+    // TEST 4: Scheduler Initialization
     // =====================================
 
     Scheduler scheduler(120, 48000);
 
     assert(scheduler.getBPM() == 120);
     assert(scheduler.getCurrentStep() == 0);
-
     assert(scheduler.getFramesPerStep() == 6000.0);
 
     std::cout << "Test 4 passed: Scheduler initialization\n";
 
 
     // =====================================
-    // TEST 5: Test step advancement
+    // TEST 5: Scheduler Step Advancement
     // =====================================
 
     scheduler.advanceStep();
@@ -94,30 +95,32 @@ int main() {
 
 
     // =====================================
-    // TEST 6: Test Scheduler + Sequencer
+    // TEST 6: Scheduler + Sequencer
     // =====================================
 
     scheduler.reset();
 
     for (int i = 0; i < 4; i++) {
 
-        std::cout << "\nStep " << scheduler.getCurrentStep() << ":\n";
+        std::cout << "\nStep "
+                  << scheduler.getCurrentStep() << ":\n";
 
         scheduler.processStep(sequencer);
 
         scheduler.advanceStep();
     }
 
-    std::cout << "\nAll tests passed!\n";
+    std::cout << "Test 6 passed: Scheduler + Sequencer\n";
 
 
     // =====================================
-    // TEST 7: Test AudioEngine integration
+    // TEST 7: AudioEngine Integration
     // =====================================
 
     AudioEngine engine;
 
     Pattern hiHat;
+
     hiHat.setStep(0, true);
     hiHat.setStep(2, true);
 
@@ -126,20 +129,23 @@ int main() {
     std::cout << "\nTesting AudioEngine:\n";
 
     for (int i = 0; i < 4; i++) {
+
         std::cout << "\nProcessing step " << i << ":\n";
 
         engine.processCurrentStep();
         engine.advanceStep();
     }
 
-    std::cout << "\nTest 7 passed: AudioEngine integration\n";
+    std::cout << "Test 7 passed: AudioEngine integration\n";
 
 
     // =====================================
-    // TEST 8: Test SAMPLE
+    // TEST 8: Sample Creation
     // =====================================
 
-    std::vector<int16_t> testData = {100, -200, 300, -400};
+    std::vector<int16_t> testData = {
+        100, -200, 300, -400
+    };
 
     Sample testSample(testData, 48000, 1);
 
@@ -152,90 +158,109 @@ int main() {
 
 
     // =====================================
-    // TEST 9: Test WAV Loader
+    // TEST 9: WAV Loading
     // =====================================
 
-    Sample kickSample = WavLoader::load("samples/pocketdrum_test_kick.wav");
+    Sample kickSample =
+        WavLoader::load("samples/pocketdrum_test_kick.wav");
 
     assert(kickSample.getSampleRate() == 48000);
     assert(kickSample.getNumChannels() == 1);
     assert(kickSample.getAudioData().size() == 14400);
 
-    std::cout << "Test 9 passed: WAV loading\n";
-
-
-    std::cout << "\nAll tests passed!\n";
+    // Verify WAV contains actual audio
 
     bool containsAudio = false;
+
     for (int16_t sample : kickSample.getAudioData()) {
+
         if (sample != 0) {
             containsAudio = true;
             break;
         }
     }
+
+    assert(containsAudio);
+
+    std::cout << "Test 9 passed: WAV loading\n";
+
+
     // =====================================
-    // TEST 10: Test Playback
+    // TEST 10: Playback
     // =====================================
-    std::vector<int16_t> playbackData = {100, 200, 300};
+
+    std::vector<int16_t> playbackData = {
+        100, 200, 300
+    };
 
     Sample playbackSample(playbackData, 48000, 1);
 
     Playback playback(playbackSample);
 
-    // Test reading samples in order
+    // Read samples in order
+
     assert(playback.getNextSample() == 100);
     assert(playback.getNextSample() == 200);
     assert(playback.getNextSample() == 300);
 
-    // Test that playback returns silence at the end
+    // Verify playback returns silence at the end
+
+    assert(playback.getNextSample() == 0);
     assert(playback.getNextSample() == 0);
 
-    // Test that playback stays at the end
-    assert(playback.getNextSample() == 0);
+    // Verify reset
 
-    // Test resetting playback
     playback.reset();
 
     assert(playback.getNextSample() == 100);
 
     std::cout << "Test 10 passed: Playback\n";
-    assert(containsAudio);
+
 
     // =====================================
-    // TEST 11: Test Playback
-    // =====================================  
+    // TEST 11: Mixer
+    // =====================================
 
     Mixer mixer;
 
     // Normal mixing
+
     assert(mixer.mix(10000, 5000) == 15000);
     assert(mixer.mix(-10000, -5000) == -15000);
 
     // Positive clipping
+
     assert(mixer.mix(25000, 20000) == 32767);
 
     // Negative clipping
+
     assert(mixer.mix(-25000, -20000) == -32768);
 
     // Exact limits
+
     assert(mixer.mix(32767, 0) == 32767);
     assert(mixer.mix(-32768, 0) == -32768);
 
-    // Mixing positive and negative samples
+    // Mixed polarity
+
     assert(mixer.mix(10000, -5000) == 5000);
 
     std::cout << "Test 11 passed: Mixer\n";
 
+
     // =====================================
-    // TEST 12: Test Playback
-    // ===================================== 
+    // TEST 12: AudioBuffer
+    // =====================================
+
     AudioBuffer buffer(256);
 
     // Test initial values
+
     assert(buffer.getSample(0) == 0);
     assert(buffer.getSample(255) == 0);
 
     // Test setting samples
+
     buffer.setSample(0, 1200);
     buffer.setSample(1, -500);
 
@@ -243,22 +268,104 @@ int main() {
     assert(buffer.getSample(1) == -500);
 
     // Test clearing
+
     buffer.clear();
 
     assert(buffer.getSample(0) == 0);
     assert(buffer.getSample(1) == 0);
 
     // Test out-of-bounds access
+
     bool exceptionThrown = false;
 
     try {
         buffer.getSample(256);
-    } catch (const std::runtime_error&) {
+    }
+    catch (const std::runtime_error&) {
         exceptionThrown = true;
     }
 
     assert(exceptionThrown);
 
     std::cout << "Test 12 passed: AudioBuffer\n";
+
+
+    // =====================================
+    // TEST 13: BufferMixer
+    // =====================================
+
+    AudioBuffer kick2(4);
+    AudioBuffer snare2(4);
+    AudioBuffer output(4);
+
+    // Populate kick buffer
+
+    kick2.setSample(0, 1000);
+    kick2.setSample(1, 2000);
+    kick2.setSample(2, 3000);
+    kick2.setSample(3, 2000);
+
+    // Populate snare buffer
+
+    snare2.setSample(0, 500);
+    snare2.setSample(1, 1000);
+    snare2.setSample(2, 500);
+    snare2.setSample(3, 2000);
+
+    // Mix buffers
+
+    BufferMixer bufferMixer;
+
+    bufferMixer.mixBuffers(kick2, snare2, output);
+
+    // Verify normal mixing
+
+    assert(output.getSample(0) == 1500);
+    assert(output.getSample(1) == 3000);
+    assert(output.getSample(2) == 3500);
+    assert(output.getSample(3) == 4000);
+
+    // Test positive clipping
+
+    kick2.setSample(0, 25000);
+    snare2.setSample(0, 20000);
+
+    bufferMixer.mixBuffers(kick2, snare2, output);
+
+    assert(output.getSample(0) == 32767);
+
+    // Test negative clipping
+
+    kick2.setSample(0, -25000);
+    snare2.setSample(0, -20000);
+
+    bufferMixer.mixBuffers(kick2, snare2, output);
+
+    assert(output.getSample(0) == -32768);
+
+    // Test buffer size mismatch
+
+    AudioBuffer wrongSize(2);
+
+    bool sizeExceptionThrown = false;
+
+    try {
+        bufferMixer.mixBuffers(kick2, wrongSize, output);
+    }
+    catch (const std::runtime_error&) {
+        sizeExceptionThrown = true;
+    }
+
+    assert(sizeExceptionThrown);
+
+    std::cout << "Test 13 passed: BufferMixer\n";
+
+
+    // =====================================
+    // ALL TESTS COMPLETE
+    // =====================================
+
+    std::cout << "\nAll tests passed!\n";
+
     return 0;
 }

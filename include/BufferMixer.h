@@ -1,4 +1,4 @@
-#ifndef BUFFERMIZER_H
+#ifndef BUFFERMIXER_H
 #define BUFFERMIXER_H
 
 #include "Mixer.h"
