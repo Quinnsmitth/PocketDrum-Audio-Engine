@@ -18,6 +18,10 @@ int16_t Playback::getNextSample() {
 
     return datapoint;
 }
+bool Playback::isFinished() const {
+    return playbackPosition >= sample.getAudioData().size();
+}
+
 void Playback::reset() {
     playbackPosition = 0;
 }

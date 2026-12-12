@@ -11,11 +11,13 @@
 #include "Mixer.h"
 #include "Playback.h"
 #include "Sample.h"
+#include "Voice.h"
 #include "AudioEngine.h"
 #include "Pattern.h"
 #include "Sequencer.h"
 #include "Scheduler.h"
 #include "WavLoader.h"
+#include "Voice.h"
 
 int main() {
 
@@ -39,7 +41,6 @@ int main() {
 
     std::cout << "Test 1 passed: Pattern creation\n";
 
-
     // =====================================
     // TEST 2: Sequencer Creation
     // =====================================
@@ -53,7 +54,6 @@ int main() {
 
     std::cout << "Test 2 passed: Sequencer creation\n";
 
-
     // =====================================
     // TEST 3: Sequencer Decisions
     // =====================================
@@ -66,7 +66,6 @@ int main() {
 
     std::cout << "Test 3 passed: Sequencer decisions\n";
 
-
     // =====================================
     // TEST 4: Scheduler Initialization
     // =====================================
@@ -78,7 +77,6 @@ int main() {
     assert(scheduler.getFramesPerStep() == 6000.0);
 
     std::cout << "Test 4 passed: Scheduler initialization\n";
-
 
     // =====================================
     // TEST 5: Scheduler Step Advancement
@@ -94,7 +92,6 @@ int main() {
     assert(scheduler.getCurrentStep() == 3);
 
     std::cout << "Test 5 passed: Step advancement\n";
-
 
     // =====================================
     // TEST 6: Scheduler + Sequencer
@@ -113,7 +110,6 @@ int main() {
     }
 
     std::cout << "Test 6 passed: Scheduler + Sequencer\n";
-
 
     // =====================================
     // TEST 7: AudioEngine Integration
@@ -140,7 +136,6 @@ int main() {
 
     std::cout << "Test 7 passed: AudioEngine integration\n";
 
-
     // =====================================
     // TEST 8: Sample Creation
     // =====================================
@@ -157,7 +152,6 @@ int main() {
     assert(testSample.getAudioData()[1] == -200);
 
     std::cout << "Test 8 passed: Sample creation\n";
-
 
     // =====================================
     // TEST 9: WAV Loading
@@ -184,7 +178,6 @@ int main() {
 
     std::cout << "Test 9 passed: WAV loading\n";
 
-
     // =====================================
     // TEST 10: Playback
     // =====================================
@@ -210,7 +203,6 @@ int main() {
 
     std::cout << "Test 10 passed: Playback\n";
 
-
     // =====================================
     // TEST 11: Mixer
     // =====================================
@@ -229,7 +221,6 @@ int main() {
     assert(mixer.mix(10000, -5000) == 5000);
 
     std::cout << "Test 11 passed: Mixer\n";
-
 
     // =====================================
     // TEST 12: AudioBuffer
@@ -263,7 +254,6 @@ int main() {
     assert(exceptionThrown);
 
     std::cout << "Test 12 passed: AudioBuffer\n";
-
 
     // =====================================
     // TEST 13: BufferMixer
@@ -321,7 +311,6 @@ int main() {
 
     std::cout << "Test 13 passed: BufferMixer\n";
 
-
     // =====================================
     // TEST 14: MultiMixer
     // =====================================
@@ -359,7 +348,6 @@ int main() {
 
     std::cout << "Test 14 passed: MultiMixer\n";
 
-
     // =====================================
     // TEST 15: MultiMixer Clipping
     // =====================================
@@ -395,6 +383,37 @@ int main() {
 
     std::cout << "Test 15 passed: MultiMixer clipping\n";
 
+    // =====================================
+    // TEST 16: Voice Playback
+    // =====================================
+
+    std::vector<int16_t> voiceData = {
+        100, 200, 300
+    };
+
+    Sample voiceSample(voiceData, 48000, 1);
+
+    Voice voice(voiceSample);
+
+    // Voice starts inactive
+    assert(voice.getNextSample() == 0);
+
+    // Trigger playback
+    voice.trigger();
+
+    assert(voice.getNextSample() == 100);
+    assert(voice.getNextSample() == 200);
+    assert(voice.getNextSample() == 300);
+
+    // Playback has finished
+    assert(voice.getNextSample() == 0);
+
+    // Trigger again — should restart from beginning
+    voice.trigger();
+
+    assert(voice.getNextSample() == 100);
+
+    std::cout << "Test 16 passed: Voice playback\n";
 
     // =====================================
     // ALL TESTS COMPLETE

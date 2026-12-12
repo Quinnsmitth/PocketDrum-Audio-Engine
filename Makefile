@@ -13,7 +13,8 @@ SOURCES = test/main.cpp \
           src/Mixer.cpp\
           src/AudioBuffer.cpp\
           src/BufferMixer.cpp\
-          src/MultiMixer.cpp
+          src/MultiMixer.cpp \
+          src/Voice.cpp
 
 TARGET = pocketdrum
 
