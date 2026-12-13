@@ -12,12 +12,12 @@
 #include "Playback.h"
 #include "Sample.h"
 #include "Voice.h"
+#include "VoiceManager.h"
 #include "AudioEngine.h"
 #include "Pattern.h"
 #include "Sequencer.h"
 #include "Scheduler.h"
 #include "WavLoader.h"
-#include "Voice.h"
 
 int main() {
 
@@ -395,25 +395,101 @@ int main() {
 
     Voice voice(voiceSample);
 
-    // Voice starts inactive
     assert(voice.getNextSample() == 0);
 
-    // Trigger playback
     voice.trigger();
 
     assert(voice.getNextSample() == 100);
     assert(voice.getNextSample() == 200);
     assert(voice.getNextSample() == 300);
 
-    // Playback has finished
     assert(voice.getNextSample() == 0);
 
-    // Trigger again — should restart from beginning
     voice.trigger();
 
     assert(voice.getNextSample() == 100);
 
     std::cout << "Test 16 passed: Voice playback\n";
+
+    // =====================================
+    // TEST 17: VoiceManager Mixing
+    // =====================================
+
+    std::vector<int16_t> kickVoiceData = {
+        100, 200, 300
+    };
+
+    std::vector<int16_t> snareVoiceData = {
+        50, 100, 150
+    };
+
+    Sample kickVoiceSample(kickVoiceData, 48000, 1);
+    Sample snareVoiceSample(snareVoiceData, 48000, 1);
+
+    VoiceManager voiceManager;
+
+    voiceManager.addVoice(Voice(kickVoiceSample));
+    voiceManager.addVoice(Voice(snareVoiceSample));
+
+    // Both voices initially inactive
+    assert(voiceManager.getNextSample() == 0);
+
+    // Trigger both voices
+    voiceManager.triggerVoice(0);
+    voiceManager.triggerVoice(1);
+
+    assert(voiceManager.getNextSample() == 150);
+    assert(voiceManager.getNextSample() == 300);
+    assert(voiceManager.getNextSample() == 450);
+
+    // Both voices have finished
+    assert(voiceManager.getNextSample() == 0);
+
+    std::cout << "Test 17 passed: VoiceManager mixing\n";
+
+    // =====================================
+    // TEST 18: VoiceManager Clipping
+    // =====================================
+
+    std::vector<int16_t> loudKickData = {
+        25000
+    };
+
+    std::vector<int16_t> loudSnareData = {
+        20000
+    };
+
+    Sample loudKickSample(loudKickData, 48000, 1);
+    Sample loudSnareSample(loudSnareData, 48000, 1);
+
+    VoiceManager clippingManager;
+
+    clippingManager.addVoice(Voice(loudKickSample));
+    clippingManager.addVoice(Voice(loudSnareSample));
+
+    clippingManager.triggerVoice(0);
+    clippingManager.triggerVoice(1);
+
+    assert(clippingManager.getNextSample() == 32767);
+
+    std::cout << "Test 18 passed: VoiceManager clipping\n";
+
+    // =====================================
+    // TEST 19: VoiceManager Invalid Index
+    // =====================================
+
+    bool voiceExceptionThrown = false;
+
+    try {
+        voiceManager.triggerVoice(2);
+    }
+    catch (const std::runtime_error&) {
+        voiceExceptionThrown = true;
+    }
+
+    assert(voiceExceptionThrown);
+
+    std::cout << "Test 19 passed: VoiceManager bounds checking\n";
 
     // =====================================
     // ALL TESTS COMPLETE
