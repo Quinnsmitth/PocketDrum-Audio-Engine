@@ -14,6 +14,7 @@
 #include "Voice.h"
 #include "VoiceManager.h"
 #include "AudioRenderer.h"
+#include "AudioDevice.h"
 #include "AudioEngine.h"
 #include "Pattern.h"
 #include "Sequencer.h"
@@ -159,7 +160,7 @@ int main() {
     // =====================================
 
     Sample kickSample =
-        WavLoader::load("samples/pocketdrum_test_kick.wav");
+        WavLoader::load("samples/kick.wav");
 
     assert(kickSample.getSampleRate() == 48000);
     assert(kickSample.getNumChannels() == 1);
@@ -607,6 +608,36 @@ int main() {
     assert(clippingBuffer.getSample(1) == -32768);
 
     std::cout << "Test 23 passed: AudioRenderer clipping\n";
+
+    // =====================================
+    // TEST 24: Actual Audio Device Playback
+    // =====================================
+
+    std::cout << "\nPreparing actual audio playback...\n";
+
+    Sample actualKickSample =
+        WavLoader::load("samples/kick.wav");
+
+    VoiceManager actualVoiceManager;
+
+    actualVoiceManager.addVoice(Voice(actualKickSample));
+    actualVoiceManager.triggerVoice(0);
+
+    AudioRenderer actualRenderer(actualVoiceManager);
+    AudioDevice audioDevice(actualRenderer);
+
+    if (!audioDevice.start()) {
+        std::cerr << "Could not start audio device.\n";
+        return 1;
+    }
+
+    std::cout << "Playing kick drum! Press ENTER to stop.\n";
+
+    std::cin.get();
+
+    audioDevice.stop();
+
+    std::cout << "Test 24 passed: Audio device playback\n";
 
     // =====================================
     // ALL TESTS COMPLETE
