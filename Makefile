@@ -16,7 +16,7 @@ SOURCES = test/main.cpp \
           src/MultiMixer.cpp \
           src/Voice.cpp\
           src/VoiceManager.cpp\
-          src/AudioRenderer.h
+          src/AudioRenderer.cpp
 
 TARGET = pocketdrum
 
