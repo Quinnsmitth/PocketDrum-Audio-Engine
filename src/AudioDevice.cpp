@@ -1,5 +1,6 @@
 #include "AudioDevice.h"
-
+#include "AudioBuffer.h"
+#include <cstddef>
 AudioDevice::AudioDevice(AudioRenderer& audioRenderer)
     : renderer(audioRenderer) {
 }
@@ -20,7 +21,12 @@ void AudioDevice::audioCallback(
         //Miniaudio expects us to write floating-point samples into the output memory. conversion below.
         float* outputSamples  = static_cast<float*>(output);
 
-        
+        AudioBuffer audioBuffer(static_cast<std::size_t>(frameCount));
+        audioDevice ->renderer.render(audioBuffer);
+
+
+
+
 
 }
 bool AudioDevice::start(){

@@ -1,5 +1,5 @@
 #include "AudioBuffer.h"
-
+#include <stdexcept>
 AudioBuffer::AudioBuffer(std::size_t size)
     : samples(size){
     
