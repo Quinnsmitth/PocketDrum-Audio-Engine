@@ -9,7 +9,20 @@ AudioDevice::~AudioDevice() {
         ma_device_uninit(&device);
     }
 }
+void AudioDevice::audioCallback(
+    ma_device* device,
+    void* output,
+    const void* input,
+    ma_uint32 frameCount){
+        //Retrives pointer we stored earlier and converts that pointer into a audioDevice pointer allowing us to access the renderer through audioDevice
+        AudioDevice* audioDevice = static_cast<AudioDevice*>(device->pUserData);
 
+        //Miniaudio expects us to write floating-point samples into the output memory. conversion below.
+        float* outputSamples  = static_cast<float*>(output);
+
+        
+
+}
 bool AudioDevice::start(){
     
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
