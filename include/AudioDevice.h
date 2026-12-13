@@ -8,6 +8,7 @@ class AudioDevice{
     private:
     ma_device device;
     AudioRenderer& renderer;
+    bool deviceInitialized = false;
 
     static void audioCallback(
     ma_device* device,
