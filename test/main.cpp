@@ -13,6 +13,7 @@
 #include "Sample.h"
 #include "Voice.h"
 #include "VoiceManager.h"
+#include "AudioRenderer.h"
 #include "AudioEngine.h"
 #include "Pattern.h"
 #include "Sequencer.h"
@@ -431,10 +432,8 @@ int main() {
     voiceManager.addVoice(Voice(kickVoiceSample));
     voiceManager.addVoice(Voice(snareVoiceSample));
 
-    // Both voices initially inactive
     assert(voiceManager.getNextSample() == 0);
 
-    // Trigger both voices
     voiceManager.triggerVoice(0);
     voiceManager.triggerVoice(1);
 
@@ -442,7 +441,6 @@ int main() {
     assert(voiceManager.getNextSample() == 300);
     assert(voiceManager.getNextSample() == 450);
 
-    // Both voices have finished
     assert(voiceManager.getNextSample() == 0);
 
     std::cout << "Test 17 passed: VoiceManager mixing\n";
@@ -490,6 +488,125 @@ int main() {
     assert(voiceExceptionThrown);
 
     std::cout << "Test 19 passed: VoiceManager bounds checking\n";
+
+    // =====================================
+    // TEST 20: AudioRenderer Single Voice
+    // =====================================
+
+    std::vector<int16_t> renderData = {
+        100, 200, 300, 400
+    };
+
+    Sample renderSample(renderData, 48000, 1);
+
+    VoiceManager renderManager;
+    renderManager.addVoice(Voice(renderSample));
+
+    renderManager.triggerVoice(0);
+
+    AudioRenderer renderer(renderManager);
+    AudioBuffer renderBuffer(4);
+
+    renderer.render(renderBuffer);
+
+    assert(renderBuffer.getSample(0) == 100);
+    assert(renderBuffer.getSample(1) == 200);
+    assert(renderBuffer.getSample(2) == 300);
+    assert(renderBuffer.getSample(3) == 400);
+
+    std::cout << "Test 20 passed: AudioRenderer single voice\n";
+
+    // =====================================
+    // TEST 21: AudioRenderer Inactive Voice
+    // =====================================
+
+    std::vector<int16_t> inactiveData = {
+        100, 200, 300, 400
+    };
+
+    Sample inactiveSample(inactiveData, 48000, 1);
+
+    VoiceManager inactiveManager;
+    inactiveManager.addVoice(Voice(inactiveSample));
+
+    AudioRenderer inactiveRenderer(inactiveManager);
+    AudioBuffer silentBuffer(4);
+
+    inactiveRenderer.render(silentBuffer);
+
+    for (std::size_t i = 0; i < silentBuffer.getSize(); i++) {
+        assert(silentBuffer.getSample(i) == 0);
+    }
+
+    std::cout << "Test 21 passed: AudioRenderer inactive voice\n";
+
+    // =====================================
+    // TEST 22: AudioRenderer Multiple Voices
+    // =====================================
+
+    std::vector<int16_t> renderKickData = {
+        100, 200, 300, 400
+    };
+
+    std::vector<int16_t> renderSnareData = {
+        50, 100, 150, 200
+    };
+
+    Sample renderKickSample(renderKickData, 48000, 1);
+    Sample renderSnareSample(renderSnareData, 48000, 1);
+
+    VoiceManager multipleRenderManager;
+
+    multipleRenderManager.addVoice(Voice(renderKickSample));
+    multipleRenderManager.addVoice(Voice(renderSnareSample));
+
+    multipleRenderManager.triggerVoice(0);
+    multipleRenderManager.triggerVoice(1);
+
+    AudioRenderer multipleRenderer(multipleRenderManager);
+    AudioBuffer multipleBuffer(4);
+
+    multipleRenderer.render(multipleBuffer);
+
+    assert(multipleBuffer.getSample(0) == 150);
+    assert(multipleBuffer.getSample(1) == 300);
+    assert(multipleBuffer.getSample(2) == 450);
+    assert(multipleBuffer.getSample(3) == 600);
+
+    std::cout << "Test 22 passed: AudioRenderer multiple voices\n";
+
+    // =====================================
+    // TEST 23: AudioRenderer Clipping
+    // =====================================
+
+    std::vector<int16_t> renderLoudKickData = {
+        25000, -25000
+    };
+
+    std::vector<int16_t> renderLoudSnareData = {
+        20000, -20000
+    };
+
+    Sample renderLoudKickSample(renderLoudKickData, 48000, 1);
+    Sample renderLoudSnareSample(renderLoudSnareData, 48000, 1);
+
+    VoiceManager renderClippingManager;
+
+    renderClippingManager.addVoice(Voice(renderLoudKickSample));
+    renderClippingManager.addVoice(Voice(renderLoudSnareSample));
+
+    renderClippingManager.triggerVoice(0);
+    renderClippingManager.triggerVoice(1);
+
+    AudioRenderer clippingRenderer(renderClippingManager);
+    AudioBuffer clippingBuffer(2);
+
+    clippingRenderer.render(clippingBuffer);
+
+    assert(clippingBuffer.getSample(0) == 32767);
+    assert(clippingBuffer.getSample(1) == -32768);
+
+    std::cout << "Test 23 passed: AudioRenderer clipping\n";
 
     // =====================================
     // ALL TESTS COMPLETE
