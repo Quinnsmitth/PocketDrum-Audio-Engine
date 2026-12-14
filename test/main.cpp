@@ -503,11 +503,18 @@ int main() {
     VoiceManager renderManager;
     renderManager.addVoice(Voice(renderSample));
 
+    Scheduler renderScheduler(120, 48000);
+    Sequencer renderSequencer;
+
+    AudioRenderer renderer(
+        renderManager,
+        renderScheduler,
+        renderSequencer
+    );
+
     renderManager.triggerVoice(0);
 
-    AudioRenderer renderer(renderManager);
     AudioBuffer renderBuffer(4);
-
     renderer.render(renderBuffer);
 
     assert(renderBuffer.getSample(0) == 100);
@@ -530,9 +537,16 @@ int main() {
     VoiceManager inactiveManager;
     inactiveManager.addVoice(Voice(inactiveSample));
 
-    AudioRenderer inactiveRenderer(inactiveManager);
-    AudioBuffer silentBuffer(4);
+    Scheduler inactiveScheduler(120, 48000);
+    Sequencer inactiveSequencer;
 
+    AudioRenderer inactiveRenderer(
+        inactiveManager,
+        inactiveScheduler,
+        inactiveSequencer
+    );
+
+    AudioBuffer silentBuffer(4);
     inactiveRenderer.render(silentBuffer);
 
     for (std::size_t i = 0; i < silentBuffer.getSize(); i++) {
@@ -564,9 +578,16 @@ int main() {
     multipleRenderManager.triggerVoice(0);
     multipleRenderManager.triggerVoice(1);
 
-    AudioRenderer multipleRenderer(multipleRenderManager);
-    AudioBuffer multipleBuffer(4);
+    Scheduler multipleScheduler(120, 48000);
+    Sequencer multipleSequencer;
 
+    AudioRenderer multipleRenderer(
+        multipleRenderManager,
+        multipleScheduler,
+        multipleSequencer
+    );
+
+    AudioBuffer multipleBuffer(4);
     multipleRenderer.render(multipleBuffer);
 
     assert(multipleBuffer.getSample(0) == 150);
@@ -599,9 +620,16 @@ int main() {
     renderClippingManager.triggerVoice(0);
     renderClippingManager.triggerVoice(1);
 
-    AudioRenderer clippingRenderer(renderClippingManager);
-    AudioBuffer clippingBuffer(2);
+    Scheduler clippingScheduler(120, 48000);
+    Sequencer clippingSequencer;
 
+    AudioRenderer clippingRenderer(
+        renderClippingManager,
+        clippingScheduler,
+        clippingSequencer
+    );
+
+    AudioBuffer clippingBuffer(2);
     clippingRenderer.render(clippingBuffer);
 
     assert(clippingBuffer.getSample(0) == 32767);
@@ -610,7 +638,7 @@ int main() {
     std::cout << "Test 23 passed: AudioRenderer clipping\n";
 
     // =====================================
-    // TEST 24: Actual Audio Device Playback
+    // TEST 24: Actual Sequencer Playback
     // =====================================
 
     std::cout << "\nPreparing actual audio playback...\n";
@@ -619,11 +647,25 @@ int main() {
         WavLoader::load("samples/kick.wav");
 
     VoiceManager actualVoiceManager;
-
     actualVoiceManager.addVoice(Voice(actualKickSample));
-    actualVoiceManager.triggerVoice(0);
 
-    AudioRenderer actualRenderer(actualVoiceManager);
+    Pattern actualKickPattern;
+    actualKickPattern.setStep(0, true);
+    actualKickPattern.setStep(4, true);
+    actualKickPattern.setStep(8, true);
+    actualKickPattern.setStep(12, true);
+
+    Sequencer actualSequencer;
+    actualSequencer.addPattern(actualKickPattern);
+
+    Scheduler actualScheduler(120, 48000);
+
+    AudioRenderer actualRenderer(
+        actualVoiceManager,
+        actualScheduler,
+        actualSequencer
+    );
+
     AudioDevice audioDevice(actualRenderer);
 
     if (!audioDevice.start()) {
@@ -631,13 +673,13 @@ int main() {
         return 1;
     }
 
-    std::cout << "Playing kick drum! Press ENTER to stop.\n";
+    std::cout << "Playing 16-step kick pattern! Press ENTER to stop.\n";
 
     std::cin.get();
 
     audioDevice.stop();
 
-    std::cout << "Test 24 passed: Audio device playback\n";
+    std::cout << "Test 24 passed: Sequencer audio playback\n";
 
     // =====================================
     // ALL TESTS COMPLETE
