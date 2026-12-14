@@ -637,55 +637,83 @@ int main() {
 
     std::cout << "Test 23 passed: AudioRenderer clipping\n";
 
-    // =====================================
-    // TEST 24: Actual Sequencer Playback
-    // =====================================
 
-    std::cout << "\nPreparing actual audio playback...\n";
+    
+    
+    
+// TEST 25: Real WAV Kick and Clap Sequencer Playback
 
-    Sample actualKickSample =
-        WavLoader::load("samples/kick.wav");
+std::cout << "\nTEST 25: Real WAV Kick and Clap Playback\n";
 
-    VoiceManager actualVoiceManager;
-    actualVoiceManager.addVoice(Voice(actualKickSample));
+// 1. Load the real WAV samples
+Sample realKick = WavLoader::load("samples/kick.wav");
+Sample realClap = WavLoader::load("samples/clap.wav");
+Sample realSnare = WavLoader::load("samples/snare.wav");
 
-    Pattern actualKickPattern;
-    actualKickPattern.setStep(0, true);
-    actualKickPattern.setStep(4, true);
-    actualKickPattern.setStep(8, true);
-    actualKickPattern.setStep(12, true);
+// 2. Create the VoiceManager
+VoiceManager realVoiceManager;
 
-    Sequencer actualSequencer;
-    actualSequencer.addPattern(actualKickPattern);
+realVoiceManager.addVoice(Voice(realKick)); // Voice 0: Kick
+realVoiceManager.addVoice(Voice(realClap)); // Voice 1: Clap
+realVoiceManager.addVoice(Voice(realSnare)); //Voice 2: snare
 
-    Scheduler actualScheduler(120, 48000);
+// 3. Create the kick pattern
+Pattern kickPattern;
 
-    AudioRenderer actualRenderer(
-        actualVoiceManager,
-        actualScheduler,
-        actualSequencer
-    );
+kickPattern.setStep(0, true);
+kickPattern.setStep(8, true);
 
-    AudioDevice audioDevice(actualRenderer);
+// 4. Create the clap pattern
+Pattern clapPattern;
 
-    if (!audioDevice.start()) {
-        std::cerr << "Could not start audio device.\n";
-        return 1;
-    }
+clapPattern.setStep(4, true);
+clapPattern.setStep(12, true);
 
-    std::cout << "Playing 16-step kick pattern! Press ENTER to stop.\n";
+Pattern snarePattern;
 
-    std::cin.get();
+snarePattern.setStep(3, true);
+snarePattern.setStep(13, true);
 
-    audioDevice.stop();
+// 5. Create the sequencer
+Sequencer realSequencer;
 
-    std::cout << "Test 24 passed: Sequencer audio playback\n";
+realSequencer.addPattern(kickPattern);
+realSequencer.addPattern(clapPattern);
+realSequencer.addPattern(snarePattern);
 
-    // =====================================
-    // ALL TESTS COMPLETE
-    // =====================================
+// 6. Create the scheduler
+Scheduler realScheduler(120, 48000);
 
-    std::cout << "\nAll tests passed!\n";
+// 7. Connect the engine components
+AudioRenderer realRenderer(
+    realVoiceManager,
+    realScheduler,
+    realSequencer
+);
 
+// 8. Create the audio device
+AudioDevice realAudioDevice(realRenderer);
+
+// 9. Start playback
+if (!realAudioDevice.start()) {
+    std::cerr << "Could not start audio device.\n";
+    return 1;
+}
+
+// 10. Display playback information
+std::cout << "\nPlayback started!\n";
+std::cout << "BPM: 120\n";
+std::cout << "Kick: Steps 0 and 8\n";
+std::cout << "Clap: Steps 4 and 12\n";
+std::cout << "Pattern: 16 steps\n";
+std::cout << "Press ENTER to stop.\n";
+
+// 11. Wait for user input
+std::cin.get();
+
+// 12. Stop playback
+realAudioDevice.stop();
+
+std::cout << "\nTest 25 finished.\n";
     return 0;
 }

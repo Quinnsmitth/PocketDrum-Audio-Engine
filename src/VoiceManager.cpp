@@ -1,19 +1,15 @@
 #include "VoiceManager.h"
 #include <stdexcept>
 
-int16_t VoiceManager::getNextSample(){
+int16_t VoiceManager::getNextSample() {
     int32_t totalOfSamples = 0;
 
-    for(size_t voice = 0; voice < voices.size(); voice++){
-         totalOfSamples += voices[voice].getNextSample();
+    for (std::size_t voice = 0; voice < voices.size(); voice++) {
+        totalOfSamples += voices[voice].getNextSample();
     }
-    if(totalOfSamples < -32768){
-        return -32768;
-    }
-    if( totalOfSamples > 32767){
-        return 32767;
-    }
-    return static_cast<int16_t>(totalOfSamples);
+
+    // Reduce the combined volume to prevent clipping.
+    return static_cast<int16_t>(totalOfSamples / 2);
 }
 
 void VoiceManager::addVoice(Voice voice){
