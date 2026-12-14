@@ -10,6 +10,12 @@ AudioRenderer::AudioRenderer(
       scheduler(audioScheduler),
       sequencer(audioSequencer) {
 }
+
+void AudioRenderer::start(){
+    scheduler.reset();
+    triggerCurrentStep();
+}
+
 void AudioRenderer::triggerCurrentStep(){
 
     std::size_t currentStep = scheduler.getCurrentStep();

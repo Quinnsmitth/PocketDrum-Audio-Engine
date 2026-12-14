@@ -17,6 +17,7 @@ class AudioRenderer{
             VoiceManager& manager,
             Scheduler& audioScheduler,
             Sequencer& audioSequencer);
+        void start();
         void triggerCurrentStep();
         void render(AudioBuffer& audioBuffer);
 };
