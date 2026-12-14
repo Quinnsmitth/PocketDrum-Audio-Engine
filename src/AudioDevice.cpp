@@ -62,7 +62,7 @@ bool AudioDevice::start() {
 
     // Give the callback access to this AudioDevice object.
     config.pUserData = this;
-
+    
     // Initialize the device.
     ma_result result = ma_device_init(NULL, &config, &device);
 
@@ -72,6 +72,8 @@ bool AudioDevice::start() {
 
     deviceInitialized = true;
 
+    renderer.start();
+    
     // Start audio playback.
     result = ma_device_start(&device);
 
