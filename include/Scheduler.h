@@ -7,6 +7,7 @@ class Scheduler{
         int bpm;
         int sampleRate;
         int currentStep;
+        int framesIntoStep;
     public:
         Scheduler(int bpm, double sampleRate);
 
@@ -15,6 +16,8 @@ class Scheduler{
         int getBPM();
 
         int getCurrentStep();
+        
+        bool processFrame(const Sequencer& sequencer);
         
         void setBPM(int newBpm);
 
