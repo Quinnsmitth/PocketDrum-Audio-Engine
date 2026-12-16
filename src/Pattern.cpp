@@ -1,12 +1,12 @@
 #include "Pattern.h"
-#include <vector>
-Pattern::Pattern(){
-    this->steps = std::vector <bool>(16,false);
-};
+#include <stdexcept>
 
-bool Pattern::getStep(int index) const{
-    return steps[index];
-};
-void Pattern::setStep(int index, bool active){
-    steps[index] = active;
-};
+Pattern::Pattern() : steps(16, false) {}
+bool Pattern::getStep(int index) const {
+    if (index < 0 || index >= static_cast<int>(steps.size())) throw std::out_of_range("Pattern step must be 0-15.");
+    return steps[static_cast<std::size_t>(index)];
+}
+void Pattern::setStep(int index, bool active) {
+    if (index < 0 || index >= static_cast<int>(steps.size())) throw std::out_of_range("Pattern step must be 0-15.");
+    steps[static_cast<std::size_t>(index)] = active;
+}

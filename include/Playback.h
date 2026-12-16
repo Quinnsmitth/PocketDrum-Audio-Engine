@@ -2,18 +2,17 @@
 #define PLAYBACK_H
 #include "Sample.h"
 #include <cstddef>
+#include <cstdint>
 
 class Playback {
 private:
     Sample sample;
-    std::size_t playbackPosition;
-
+    double playbackPosition;
+    int outputSampleRate;
 public:
-    Playback(Sample audioSample);
-    //Potential change incase of 24 or 32 bit depth
+    explicit Playback(Sample audioSample, int targetSampleRate = 48000);
     int16_t getNextSample();
     bool isFinished() const;
     void reset();
 };
-
 #endif

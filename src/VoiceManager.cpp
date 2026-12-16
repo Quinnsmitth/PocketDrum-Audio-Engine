@@ -1,24 +1,26 @@
 #include "VoiceManager.h"
+#include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 
 int16_t VoiceManager::getNextSample() {
-    int32_t totalOfSamples = 0;
-
-    for (std::size_t voice = 0; voice < voices.size(); voice++) {
-        totalOfSamples += voices[voice].getNextSample();
-    }
-
-    // Reduce the combined volume to prevent clipping.
-    return static_cast<int16_t>(totalOfSamples / 2);
+    int32_t sum = 0;
+    for (Voice& voice : voices) sum += voice.getNextSample();
+    sum = std::max<int32_t>(-32768, std::min<int32_t>(32767, sum));
+    return static_cast<int16_t>(sum);
 }
-
-void VoiceManager::addVoice(Voice voice){
-    voices.push_back(voice);
-}
-
-void VoiceManager::triggerVoice(std::size_t index){
-    if(index >= voices.size()){
-        throw std::runtime_error("Index out of bounds");
-    }
+void VoiceManager::addVoice(Voice voice) { voices.push_back(voice); }
+void VoiceManager::triggerVoice(std::size_t index) {
+    if (index >= voices.size()) return; // Safe on the real-time audio thread.
     voices[index].trigger();
+}
+
+void VoiceManager::setVoiceVolume(std::size_t index, float volume) {
+    if (index >= voices.size()) throw std::out_of_range("Voice index out of range.");
+    voices[index].setVolume(volume);
+}
+std::size_t VoiceManager::getVoiceCount() const { return voices.size(); }
+
+void VoiceManager::stopAll() {
+    for (Voice& voice : voices) voice.stop();
 }

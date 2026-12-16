@@ -1,198 +1,106 @@
-
 #include "WavLoader.h"
+#include <cstdint>
 #include <fstream>
-#include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
-#include <cstdint>
-#include <cstddef>
 #include <vector>
+#include <utility>
 
+namespace {
 template <typename T>
-T readLittleEndian(std::ifstream& file) {
-    char buffer[sizeof(T)];
-
-    file.read(buffer, sizeof(T));
-
-    if (!file) {
-        throw std::runtime_error("Could not read binary value.");
-    }
-
-    uint64_t result = 0;
-
-    for (std::size_t i = 0; i < sizeof(T); i++) {
-        result |= static_cast<uint64_t>(
-            static_cast<uint8_t>(buffer[i])
-        ) << (8 * i);
-    }
-
-    return static_cast<T>(result);
+T readLE(std::ifstream& file) {
+    unsigned char bytes[sizeof(T)]{};
+    file.read(reinterpret_cast<char*>(bytes), sizeof(bytes));
+    if (!file) throw std::runtime_error("Unexpected end of WAV file.");
+    uint64_t value = 0;
+    for (std::size_t i = 0; i < sizeof(T); ++i)
+        value |= static_cast<uint64_t>(bytes[i]) << (8 * i);
+    return static_cast<T>(value);
+}
+void skipBytes(std::ifstream& file, uint64_t count) {
+    file.seekg(static_cast<std::streamoff>(count), std::ios::cur);
+    if (!file) throw std::runtime_error("Invalid WAV chunk length.");
+}
 }
 
 Sample WavLoader::load(const std::string& filename) {
     std::ifstream file(filename, std::ios::binary);
+    if (!file) throw std::runtime_error("Could not open WAV file: " + filename);
 
-    if (!file.is_open()) {
-        throw std::runtime_error("Could not open WAV file.");
-    }
+    char riff[4], wave[4];
+    file.read(riff, 4);
+    (void)readLE<uint32_t>(file); // RIFF size
+    file.read(wave, 4);
+    if (!file || std::string(riff, 4) != "RIFF" || std::string(wave, 4) != "WAVE")
+        throw std::runtime_error("Invalid WAV/RIFF header.");
 
-    // Read RIFF identifier
-    char buff[4];
-    file.read(buff, 4);
-
-    if (!file) {
-        throw std::runtime_error("Could not read WAV header.");
-    }
-
-    if (std::string(buff, 4) != "RIFF") {
-        throw std::runtime_error("Invalid WAV file: missing RIFF header.");
-    }
-
-    // Read RIFF chunk size
-    char sizeBuffer[4];
-    file.read(sizeBuffer, 4);
-
-    if (!file) {
-        throw std::runtime_error("Could not read RIFF chunk size.");
-    }
-
-    // Read WAVE identifier
-    char wavebuff[4];
-    file.read(wavebuff, 4);
-
-    if (!file) {
-        throw std::runtime_error("Could not read WAVE identifier.");
-    }
-
-    if (std::string(wavebuff, 4) != "WAVE") {
-        throw std::runtime_error("Invalid WAV file: missing WAVE identifier.");
-    }
-
-    uint16_t numChannels = 0;
+    uint16_t format = 0, channels = 0, bitsPerSample = 0, blockAlign = 0;
     uint32_t sampleRate = 0;
-    bool foundFormat = false;
-    bool foundData = false;
-    std::vector<int16_t> audioData;
+    bool haveFormat = false, haveData = false;
+    std::vector<unsigned char> rawData;
 
     while (file) {
-        char chunkId[4];
-        file.read(chunkId, 4);
+        char id[4];
+        file.read(id, 4);
+        if (file.gcount() == 0) break;
+        if (file.gcount() != 4) throw std::runtime_error("Truncated WAV chunk header.");
+        const uint32_t chunkSize = readLE<uint32_t>(file);
+        const std::string chunk(id, 4);
+        const auto chunkStart = file.tellg();
 
-        if (!file) {
-            break;
+        if (chunk == "fmt ") {
+            if (chunkSize < 16) throw std::runtime_error("WAV fmt chunk is too small.");
+            format = readLE<uint16_t>(file);
+            channels = readLE<uint16_t>(file);
+            sampleRate = readLE<uint32_t>(file);
+            (void)readLE<uint32_t>(file); // byte rate
+            blockAlign = readLE<uint16_t>(file);
+            bitsPerSample = readLE<uint16_t>(file);
+            if (format != 1) throw std::runtime_error("Only uncompressed PCM WAV is supported.");
+            if (channels != 1 && channels != 2) throw std::runtime_error("WAV must be mono or stereo.");
+            if (sampleRate == 0 || bitsPerSample != 16)
+                throw std::runtime_error("WAV must contain 16-bit PCM at a valid sample rate.");
+            if (blockAlign != channels * sizeof(int16_t))
+                throw std::runtime_error("Invalid WAV block alignment.");
+            haveFormat = true;
+        } else if (chunk == "data") {
+            if (chunkSize == 0) throw std::runtime_error("WAV contains no audio data.");
+            rawData.resize(chunkSize);
+            file.read(reinterpret_cast<char*>(rawData.data()), static_cast<std::streamsize>(chunkSize));
+            if (!file) throw std::runtime_error("Truncated WAV audio data.");
+            haveData = true;
         }
 
-        // Read chunk size
-        uint32_t chunkSize = readLittleEndian<uint32_t>(file);
-        std::string chunkName(chunkId, 4);
-
-        if (chunkName == "fmt ") {
-            std::cout << "Found the fmt chunk!\n";
-
-            if (chunkSize < 16) {
-                throw std::runtime_error("Invalid fmt chunk size.");
-            }
-
-            // Audio format: 1 = PCM
-            uint16_t audioFormat = readLittleEndian<uint16_t>(file);
-
-            if (audioFormat != 1) {
-                throw std::runtime_error("Unsupported audio format.");
-            }
-
-            // Number of channels
-            numChannels = readLittleEndian<uint16_t>(file);
-
-            if (numChannels != 1 && numChannels != 2) {
-                throw std::runtime_error("Unsupported number of channels.");
-            }
-
-            // Sample rate
-            sampleRate = readLittleEndian<uint32_t>(file);
-
-            if (sampleRate == 0) {
-                throw std::runtime_error("Invalid sample rate.");
-            }
-
-            // Byte rate
-            uint32_t byteRate = readLittleEndian<uint32_t>(file);
-
-            // Block align
-            uint16_t blockAlign = readLittleEndian<uint16_t>(file);
-
-            // Bits per sample
-            uint16_t bitsPerSample = readLittleEndian<uint16_t>(file);
-
-            if (bitsPerSample != 16) {
-                throw std::runtime_error("Unsupported bit depth.");
-            }
-
-            // Validate byte rate
-            uint32_t expectedByteRate =
-                sampleRate * numChannels * (bitsPerSample / 8);
-
-            if (byteRate != expectedByteRate) {
-                throw std::runtime_error("Invalid byte rate.");
-            }
-
-            // Validate block alignment
-            uint16_t expectedBlockAlign =
-                numChannels * (bitsPerSample / 8);
-
-            if (blockAlign != expectedBlockAlign) {
-                throw std::runtime_error("Invalid block alignment.");
-            }
-
-            std::cout << "Channels: " << numChannels << "\n";
-            std::cout << "Sample Rate: " << sampleRate << "\n";
-            std::cout << "Byte Rate: " << byteRate << "\n";
-            std::cout << "Bits Per Sample: " << bitsPerSample << "\n";
-            std::cout << "Format chunk size: " << chunkSize << "\n";
-
-            // Skip any extra fmt bytes and optional padding
-            file.seekg(chunkSize - 16 + (chunkSize % 2), std::ios::cur);
-
-            foundFormat = true;
+        if (chunk != "data") {
+            file.clear();
+            file.seekg(chunkStart + static_cast<std::streamoff>(chunkSize));
+            if (!file) throw std::runtime_error("Invalid WAV chunk length.");
         }
-        else if (chunkName == "data") {
-            std::cout << "Audio Data Found!\n";
-
-            if (chunkSize == 0) {
-                throw std::runtime_error("WAV file contains no audio data.");
-            }
-
-            if (chunkSize % sizeof(int16_t) != 0) {
-                throw std::runtime_error("Invalid audio data size.");
-            }
-
-            std::size_t sampleCount = chunkSize / sizeof(int16_t);
-            audioData.resize(sampleCount);
-
-            file.read(
-                reinterpret_cast<char*>(audioData.data()),
-                chunkSize
-            );
-
-            if (!file) {
-                throw std::runtime_error("Could not read audio data.");
-            }
-
-            foundData = true;
-            break;
-        }
-        else {
-            // Skip unknown chunks
-            file.seekg(chunkSize + (chunkSize % 2), std::ios::cur);
-        }
+        if (chunkSize & 1U) skipBytes(file, 1);
+        if (haveFormat && haveData) break;
     }
 
-    if (!foundFormat) {
-        throw std::runtime_error("WAV file is missing the fmt chunk.");
-    }
+    if (!haveFormat) throw std::runtime_error("WAV is missing its fmt chunk.");
+    if (!haveData) throw std::runtime_error("WAV is missing its data chunk.");
+    if (rawData.size() % blockAlign != 0) throw std::runtime_error("WAV data is not frame-aligned.");
 
-    if (!foundData) {
-        throw std::runtime_error("WAV file is missing the data chunk.");
+    const std::size_t frames = rawData.size() / blockAlign;
+    std::vector<int16_t> mono;
+    mono.reserve(frames);
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        const std::size_t offset = frame * blockAlign;
+        const int16_t left = static_cast<int16_t>(
+            static_cast<uint16_t>(rawData[offset]) |
+            (static_cast<uint16_t>(rawData[offset + 1]) << 8));
+        int32_t value = left;
+        if (channels == 2) {
+            const int16_t right = static_cast<int16_t>(
+                static_cast<uint16_t>(rawData[offset + 2]) |
+                (static_cast<uint16_t>(rawData[offset + 3]) << 8));
+            value = (static_cast<int32_t>(left) + right) / 2;
+        }
+        mono.push_back(static_cast<int16_t>(value));
     }
-
-    return Sample(audioData, sampleRate, numChannels);
+    return Sample(std::move(mono), static_cast<int>(sampleRate), 1);
 }
