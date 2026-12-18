@@ -17,3 +17,7 @@ build/
 # IDE settings
 .vscode/
 .idea/
+
+# Render output
+demo_loop.wav
+pocketdrum_render

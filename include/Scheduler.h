@@ -1,11 +1,13 @@
 #ifndef SCHEDULER_H
 #define SCHEDULER_H
 #include "Sequencer.h"
+#include <atomic>
 
 class Scheduler {
 private:
-    int bpm;
-    int sampleRate;
+    // Atomic so a UI thread can change tempo while the audio thread renders.
+    std::atomic<int> bpm;
+    std::atomic<int> sampleRate;
     int currentStep;
     double framesIntoStep;
 public:

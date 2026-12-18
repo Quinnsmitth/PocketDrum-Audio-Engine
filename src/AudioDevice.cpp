@@ -1,4 +1,5 @@
 #include "AudioDevice.h"
+#include "EngineConfig.h"
 
 AudioDevice::AudioDevice(AudioRenderer& audioRenderer) : renderer(audioRenderer) {}
 AudioDevice::~AudioDevice() {
@@ -22,7 +23,7 @@ bool AudioDevice::start() {
         ma_device_config config = ma_device_config_init(ma_device_type_playback);
         config.playback.format = ma_format_f32;
         config.playback.channels = 2;
-        config.sampleRate = 48000;
+        config.sampleRate = kEngineSampleRate;
         config.periodSizeInFrames = 256;
         config.dataCallback = AudioDevice::audioCallback;
         config.pUserData = this;

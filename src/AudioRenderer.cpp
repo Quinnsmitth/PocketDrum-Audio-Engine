@@ -26,7 +26,8 @@ void AudioRenderer::render(AudioBuffer& buffer) {
 void AudioRenderer::render(float* output, std::size_t frameCount, std::size_t channels) {
     if (!output || channels == 0) return;
     for (std::size_t frame = 0; frame < frameCount; ++frame) {
-        const float sample = static_cast<float>(voiceManager.getNextSample()) / 32768.0f;
+        const float mix = static_cast<float>(voiceManager.getNextMixSample()) / 32768.0f;
+        const float sample = masterBus.process(mix);
         for (std::size_t channel = 0; channel < channels; ++channel)
             output[frame * channels + channel] = sample;
         if (scheduler.processFrame()) triggerCurrentStep();

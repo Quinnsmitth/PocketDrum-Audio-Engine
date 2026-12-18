@@ -1,6 +1,7 @@
 #include "AudioEngine.h"
+#include "EngineConfig.h"
 #include <utility>
-AudioEngine::AudioEngine() : scheduler(120, 48000) {}
+AudioEngine::AudioEngine() : scheduler(120, kEngineSampleRate) {}
 void AudioEngine::addPattern(Pattern pattern) { sequencer.addPattern(std::move(pattern)); }
 void AudioEngine::processCurrentStep() { scheduler.processStep(sequencer); }
 void AudioEngine::advanceStep() { scheduler.advanceStep(); }

@@ -3,10 +3,13 @@
 #include <cstdint>
 #include <stdexcept>
 
-int16_t VoiceManager::getNextSample() {
+int32_t VoiceManager::getNextMixSample() {
     int32_t sum = 0;
     for (Voice& voice : voices) sum += voice.getNextSample();
-    sum = std::max<int32_t>(-32768, std::min<int32_t>(32767, sum));
+    return sum;
+}
+int16_t VoiceManager::getNextSample() {
+    const int32_t sum = std::max<int32_t>(-32768, std::min<int32_t>(32767, getNextMixSample()));
     return static_cast<int16_t>(sum);
 }
 void VoiceManager::addVoice(Voice voice) { voices.push_back(voice); }
